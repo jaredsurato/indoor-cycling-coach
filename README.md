@@ -2,6 +2,8 @@
 
 Cycling Coach runs locally on your Mac. Ride **The Switchback**, a 20-minute indoor class with spoken cues, build your own workout, or import one from Intervals.icu. Try a class in demo mode or connect a compatible Bluetooth FTMS trainer for automatic resistance. Music is optional.
 
+![Workout picker comparing the power zones in The Switchback and an imported threshold workout.](docs/screenshots/workout-picker.png)
+
 ## Run on Mac
 
 You need Google Chrome and Node.js 20 or later with npm. To check your Node.js version, open Terminal and run `node --version`. If the command is missing or the version is below 20, install Node.js with npm and reopen Terminal.
@@ -29,6 +31,8 @@ adb reverse tcp:4173 tcp:4173
 Open **http://localhost:4173** in Chrome on the phone and keep the USB cable connected. The phone pairs directly with the trainer. You can also serve the contents of `public/` from an HTTPS static host. An ordinary HTTP address on your Wi-Fi network lacks the secure context Chrome requires for Bluetooth.
 
 ## Ride
+
+![Demo ride during the first climb, with the coach cue, countdown to recovery, and position on the workout graph.](docs/screenshots/demo-ride.png)
 
 1. Use **Start demo ride** to try the class. Starting a ride opens a compact view with the section timer, coach cue, and ride controls. Select **Class details** to see the plan, manage music, or skip a section while you ride. Pausing returns you to the studio.
 2. For a live ride, update your KICKR through the Wahoo app, close other apps that control it, wake it by pedaling, and select **Connect trainer**. Start the ride when ready.
