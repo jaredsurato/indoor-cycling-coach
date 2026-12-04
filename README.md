@@ -1,0 +1,68 @@
+# Cycling Coach
+
+Cycling Coach runs locally on your Mac. Ride **The Switchback**, a 20-minute indoor class with spoken cues, build your own workout, or import one from Intervals.icu. Try a class in demo mode or connect a compatible Bluetooth FTMS trainer for automatic resistance. Music is optional.
+
+## Run on Mac
+
+You need Google Chrome and Node.js 20 or later with npm. To check your Node.js version, open Terminal and run `node --version`. If the command is missing or the version is below 20, install Node.js with npm and reopen Terminal.
+
+1. Open Terminal in the `cycling-coach` folder that contains `package.json`. For example, if you keep the project in `~/development`, run `cd ~/development/cycling-coach`.
+2. Start the server. The app uses Node’s built-in modules, so you can skip `npm install`.
+
+   ```sh
+   npm start
+   ```
+
+3. Open [Cycling Coach](http://localhost:4173) in Chrome and select **Start demo ride**. You should hear the coach and see the first section count down. Demo mode works without a trainer.
+4. Keep Terminal open while you ride. Press **Control-C** in Terminal to stop the server. To ride again, run `npm start` from the same folder.
+
+If Terminal reports `EADDRINUSE`, another process is using port 4173. If Cycling Coach is already open at the link above, use it. Otherwise, run `PORT=4174 npm start` and open [Cycling Coach on port 4174](http://localhost:4174).
+
+## Run on Android
+
+Start the server on your Mac as described above. Install Android SDK Platform Tools on the Mac, enable USB debugging on the phone, and connect it with a USB data cable. In a second Terminal window, run `adb devices` and accept the debugging prompt on the phone. Then run the following command, using the same port as the Mac server on both sides.
+
+```sh
+adb reverse tcp:4173 tcp:4173
+```
+
+Open **http://localhost:4173** in Chrome on the phone and keep the USB cable connected. The phone pairs directly with the trainer. You can also serve the contents of `public/` from an HTTPS static host. An ordinary HTTP address on your Wi-Fi network lacks the secure context Chrome requires for Bluetooth.
+
+## Ride
+
+1. Use **Start demo ride** to try the class. Starting a ride opens a compact view with the section timer, coach cue, and ride controls. Select **Class details** to see the plan, manage music, or skip a section while you ride. Pausing returns you to the studio.
+2. For a live ride, update your KICKR through the Wahoo app, close other apps that control it, wake it by pedaling, and select **Connect trainer**. Start the ride when ready.
+3. Enter your **Estimated FTP** (functional threshold power) in watts under **Class plan**. The plan shows each section’s target. The six sections use 50%, 70%, 80%, 50%, 90%, and 45% of FTP. In ERG mode the trainer adjusts resistance to hold those watts. Targets round to the steps and limits the trainer supports. Pause to edit your FTP, or clear it to return to resistance levels. The browser saves your estimate on this device.
+4. With FTP blank, or on a trainer that only controls grade or resistance, the trainer follows each section’s programmed load. Load changes one step at a time. The app prefers simulated grade (0–5%) and can use the lowest quarter of the trainer's reported direct resistance range.
+5. Pause before leaving the tab. The app also pauses when the tab goes into the background. A Bluetooth drop pauses the class and requires you to reconnect and resume. If the connection breaks, the app cannot confirm or change the brake setting until it reconnects.
+6. Use **Voice on/off** to toggle spoken cues. Use **Preview voice** to hear the current section before you ride. The coach names each section and calls out the next one with 30 and 10 seconds to go. The ride console shows target watts and RPM. It lowers the music while the coach speaks. If a clip fails to load, it can use the device voice for that cue.
+
+## Build a workout
+
+Choose **Build workout**, name your ride, and set the first section. Use **Add section** for warm-ups, steady efforts, ramps, repeated intervals, free rides, or cool-downs. Enter times in minutes and seconds and power as a percentage of FTP. Cadence is optional. The profile updates as you change the sections. **Save workout** adds the ride to your library and selects it in the studio.
+
+## Import a workout
+
+Export a planned cycling workout from Intervals.icu in Zwift (.zwo) format. Under **Workouts**, choose **Import .zwo** and select the file. Review the steps, enter your FTP, and start a demo or connect your trainer. Select a workout card to load its class plan. Each card plots target power over the full ride. Both graphs color the planned target by power zone. The upper limits for Z1 through Z6 are 55%, 75%, 90%, 105%, 120%, and 150% of FTP. Higher targets use Z7. Ramps change color at each zone boundary. The dashed line marks FTP, and stripes mark free-ride sections. The Mac server saves each import as a .zwo file under `workouts/` in the project. Each workout has its own folder, named by a hash of its contents, so matching filenames can coexist and importing the same file twice gives one workout. Back up the whole `workouts/` folder.
+
+Any browser that opens the same Mac server can load the library. Reload to see imports from another browser. Open the app once in each browser profile that holds older imports so it can copy them to the Mac. Check that the workouts appear in a second browser before clearing the original browser’s data. A static host without the Mac server saves imports in browser storage and labels them as browser-only. FTP and the last selected workout are still per-browser settings.
+
+The importer reads timed warm-ups, ramps, steady efforts, repeated efforts and recoveries, cool-downs, and free rides. The preview shows cadence when the file specifies it. Ramps change the ERG target over time. For a steady power range, the plan shows the range and ERG uses its midpoint. Cool-downs run from the higher power to the lower power. Free-ride steps release ERG and use flat grade or minimum resistance. Repeated efforts and recoveries share a song until it ends. For steady steps and repeated intervals, the recorded coach names the target power zone at the start and in the preceding countdown. Warm-ups, ramps, cool-downs, and free rides keep their own cues. It skips text notes in the file.
+
+## Music
+
+If your copy includes a playlist in `personal-music/`, the Mac server streams those tracks to the ride, including on Android over USB. Git ignores that folder. To use your own FLAC files, open **Music library** and select **Add music**.
+
+Select **Add music** and choose local audio files that Chrome can decode. The app estimates BPM and looks for a repeated passage with a lift in energy to mark a likely chorus. It saves each file in this browser's IndexedDB. Set a mood and correct the BPM or chorus time if needed. The mix favors a matching beat and mood and rotates through eligible songs before repeating. All sections skip tracks tagged **Easy**. Warm-ups and recoveries favor the **Drive** mood. On section changes, the old song plays until the new one starts, then the two overlap for up to four seconds. Both dip under spoken cues. If a song covers a whole section from the start, the intro plays. For shorter songs and mid-section changes, the app starts about four bars ahead of the chorus and shortens the lead-in when time is tight. Without a usable marker it plays the intro. Pausing keeps your place in the song. A track at 150 BPM can suit a 75 RPM climb. The app lowers the music during voice cues. During a climb it can cue an optional standing interval at a chorus marker (seconds from the start of the song) or use the class timer. **Remove** deletes a browser import or hides a class track in this browser. Music stays on the device where you import it.
+
+## Develop
+
+Run `npm test` for the ride, music and Bluetooth protocol checks. Edit `public/ride.js` to change class timing, targets, and cues. `public/trainer.js` handles FTMS control, and `public/music.js` handles song storage, tempo and playback.
+
+Compatibility references: [KICKR v4 firmware](https://support.wahoofitness.com/hc/en-us/articles/360000219840-KICKR-v4-2018-Firmware-Release-Notes), [KICKR v5 firmware](https://support.wahoofitness.com/hc/en-us/articles/360016826680-KICKR-v5-2020-Firmware-Release-Notes), [Chrome Web Bluetooth](https://developer.chrome.com/docs/capabilities/bluetooth).
+
+### Coach audio
+
+The browser plays the bundled Kokoro audio in `public/voice/`. Mac and Android use the same audio. The index stores the start and length of each cue in seconds.
+
+To rebuild the clips after editing cues, install `sherpa-onnx==1.12.26`, `numpy` and `soundfile` in a Python build environment and run `python scripts/render-voice.py /path/to/kokoro-int8-en-v0_19`. The script uses speaker 0 of the English Kokoro model. [Model download](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-en-v0_19.tar.bz2)
