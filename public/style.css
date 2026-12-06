@@ -195,3 +195,25 @@
   .builder-heading,.builder-footer,#builderFields{padding:12px 14px}
   .step-actions button{padding:6px 8px}.step-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.heart-pair{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:16px}
+#heartStatus{font-size:13px;color:#535c60}
+.ride-focus .heart-pair{display:none}
+@media(max-width:600px){
+  .telemetry:has(#heartMetric:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}
+  .telemetry:has(#heartMetric:not([hidden]))>div:nth-child(3){border:0;padding-left:0}
+}
+
+#rideChart svg{height:clamp(66px,11vh,116px);border-bottom:0}
+.ride-plot{border-bottom:1px solid var(--grid)}
+.ride-trace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.ride-trace path{fill:none;stroke:var(--trace);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#rideProfile{--power-trace:#131e31;--hr-trace:#8a0046}
+.ride-focus #rideProfile{--power-trace:#fff;--hr-trace:#ffacd1}
+#rideProfile .profile-fill{opacity:.52}
+#powerTrace,#graphPower{--trace:var(--power-trace)}
+#heartTrace,#graphHeart{--trace:var(--hr-trace)}
+.trace-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font:11px var(--mono)}
+.trace-key span{display:inline-flex;align-items:center;gap:5px}
+.trace-key span::before{content:"";width:15px;border-top:3px solid var(--trace)}
+#graphTarget::before{height:7px;background:#7b94b7;border:0}

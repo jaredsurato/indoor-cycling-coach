@@ -14,17 +14,22 @@
 <div class="columns">
 <div class="console">
 <div class="row consoleHead"><h2 id="consoleTitle">Ride console</h2><span id="mode" class="mode">Demo trainer</span></div>
-<div class="row telemetry"><div><div class="label" id="timeLabel">Ride time</div><strong id="time">0:00</strong><small id="studioDuration" class="studioDuration"> / 20:00</small><span id="rideDuration" class="metricTarget rideOnly">of 20:00</span></div><div><div class="label">Cadence</div><strong id="rpm">—</strong><small> rpm</small><span class="metricTarget rideOnly" id="cadenceGoal"></span></div><div><div class="label">Power</div><strong id="watts">—</strong><small> W</small><span class="metricTarget rideOnly" id="powerGoal"></span></div></div>
+<div class="row telemetry"><div><div class="label" id="timeLabel">Ride time</div><strong id="time">0:00</strong><small id="studioDuration" class="studioDuration"> / 20:00</small><span id="rideDuration" class="metricTarget rideOnly">of 20:00</span></div><div><div class="label">Cadence</div><strong id="rpm">—</strong><small> rpm</small><span class="metricTarget rideOnly" id="cadenceGoal"></span></div><div><div class="label">Power · 3s avg</div><strong id="watts">—</strong><small> W</small><span class="metricTarget rideOnly" id="powerGoal"></span></div><div id="heartMetric" hidden><div class="label">Heart rate · 3s avg</div><strong id="bpm">—</strong><small> bpm</small><span class="metricTarget rideOnly" id="heartSignal"></span></div></div>
 <div class="rideStage">
 <div class="sectionline"><div><div id="sectionCount" class="rideOnly kicker"></div><div id="currentZone"></div><b id="current">Warm-up</b><div id="currentType"></div></div><span id="target"></span><div class="rideOnly sectionClock"><strong id="sectionLeft"></strong><span id="sectionDestination"></span><span id="nextType"></span></div></div><progress id="progress" max="1200" value="0" aria-label="Class progress"></progress><div class="coach"><div class="row"><div class="kicker">Coach cue</div><div class="voiceActions"><button id="previewVoice" class="textBtn" type="button">Preview voice</button><button id="voice" class="textBtn" aria-pressed="true">Voice on</button></div></div><div id="cue" aria-live="polite">Start seated with light resistance. Let your legs settle into the warm-up.</div></div>
-<div id="rideProfile" hidden role="progressbar" aria-label="Position in workout" aria-valuemin="0">
+<div id="rideProfile" hidden role="progressbar" aria-label="Position in workout" aria-describedby="traceKey" aria-valuemin="0">
   <div class="ride-profile-key"><span>Workout profile</span><span id="rideZone" class="zone-label"></span><span class="key-ftp">100% FTP</span><span id="rideFreeKey" class="key-free" hidden>Free ride</span></div>
-  <div class="ride-plot"><div id="rideChart"></div><span id="rideMarker" aria-hidden="true"></span></div>
+  <div class="ride-plot"><div id="rideChart"></div>
+    <svg id="powerTrace" class="ride-trace" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <svg id="heartTrace" class="ride-trace" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <span id="rideMarker" aria-hidden="true"></span></div>
   <div class="profile-axis"><span>0:00</span><span id="profileDuration"></span></div>
+  <div class="trace-key" id="traceKey"><span id="graphTarget">Target power</span><span id="graphPower"></span><span id="graphHeart"></span></div>
 </div></div>
 <div class="row actions"><button id="ride" class="primary">▶ &nbsp; Start demo ride</button><button id="next" disabled>Next section</button><button id="end" hidden>End ride</button></div>
 <div class="load"><div><div class="label" id="loadLabel">Resistance</div><span id="load">Level 1 / 10</span></div></div>
 <p id="status" role="status"></p>
+<div class="heart-pair"><button type="button" id="heartConnect">Connect heart-rate monitor</button><span id="heartStatus" role="status"></span></div>
 </div>
 <aside><div class="kicker plan-heading">Class plan</div><div class="row"><h2 id="className">The Switchback</h2><span class="meta" id="planTime">20 min</span></div>
 <p id="classDescription"></p><div class="ftp-setting"><div><label for="ftp">Estimated FTP <small>(watts)</small></label><p id="ftpHint">Optional. Sets power targets for this class.</p></div><input id="ftp" type="number" min="1" max="1000" step="1" inputmode="numeric" placeholder="Watts" aria-describedby="ftpHint"></div><button id="followSection" class="textBtn" aria-controls="plan" hidden>Show current section</button>

@@ -1,9 +1,12 @@
 import { sections as studioSections, duration as studioDuration, clamp, position as locate, clock } from './ride.js';
+import { ThreeSecondAverage } from './telemetry.js';
+import { connectHeartRate } from './heart-rate.js';
 import { Trainer, supportedWatts } from './trainer.js';
 import { Music, storeAction } from './music.js';
 import { CoachVoice } from './voice.js';
 import { lines, countdownCue } from './coach-lines.js';
-import { drawProfile, profileCeiling, showProfiles, showZoneKey } from './workout-profiles.js';
+import { RideGraph } from './ride-graph.js';
+import { profileCeiling, showProfiles, showZoneKey } from './workout-profiles.js';
 
 import { initWorkoutBuilder } from './workout-builder.js';
 import { sharedWorkouts, saveSharedWorkout, browserWorkouts, saveBrowserWorkout } from './workout-store.js';
@@ -28,7 +31,12 @@ let state = 'ready', trainer = null, liveRide = false, busy = false;
 let showDetails = false, importing = false, sentPower = false;
 let elapsed = 0, began = 0, base = 0, sectionIndex = 0, sentLoad = 0;
 let rampBusy = false, rampTime = 0, enabledVoice = true, wakeLock = null;
-let sample = {}, rpmAt = 0, powerAt = 0, driftStart = 0, lastHint = -60, stoodAt = null;
+let sample = {}, rpmAt = 0, driftStart = 0, lastHint = -60, stoodAt = null;
+const measuredPower = new ThreeSecondAverage();
+const demoPower = new ThreeSecondAverage();
+const heartRate = new ThreeSecondAverage();
+const rideGraph = new RideGraph(el('rideProfile'));
+let lastDemoSecond = -1, monitor = null;
 const fired = new Set();
 const ftpField = el('ftp');
 const ftpKey = 'cycling-coach.ftp';
@@ -102,6 +110,7 @@ ftpField.addEventListener('input', () => {
       else localStorage.setItem(ftpKey, String(ftp));
     } catch { /* Storage may be disabled. */ }
   }
+  rideGraph.setScale(ftp);
   render();
 });
 const timeNow = () => state === 'running' ? Math.min(duration,base + (performance.now()-began)/1000) : elapsed;
@@ -180,7 +189,17 @@ function render() {
   progress.value = focused ? within : rideTime;
   progress.setAttribute('aria-label', focused ? 'Section progress' : 'Class progress');
   el('rpm').textContent = sim ? Math.round((section.rpm ? (section.rpm[0]+section.rpm[1])/2 : 85) + 2*Math.sin(timeNow()/4)) : rpmAt && now-rpmAt<5500 ? Math.round(sample.rpm) : '—';
-  el('watts').textContent = sim ? Math.max(0, Math.round((watts ?? (65 + (section.load ?? 3)*14)) + 5*Math.sin(timeNow()/3))) : powerAt && now-powerAt<5500 ? sample.watts : '—';
+  const second = Math.floor(rideTime);
+  if (sim && second !== lastDemoSecond) {
+    const target = watts ?? (65 + (section.load ?? 3) * 14);
+    demoPower.add(Math.max(0, target + 5 * Math.sin(rideTime / 3)), now);
+    lastDemoSecond = second;
+  }
+  const powerReading = (sim ? demoPower : measuredPower).read(now);
+  const heartReading = heartRate.read(now);
+  el('watts').textContent = powerReading ?? '—';
+  el('bpm').textContent = heartReading ?? '—';
+  if (running) rideGraph.record(rideTime, powerReading, heartReading, ftp);
   el('ride').textContent = running ? 'Ⅱ  Pause ride' : paused ? '▶  Resume ride' : complete ? '↻  New ride' : trainer ? '▶  Start ride' : '▶  Start demo ride';
   const missingFtp = trainer && !trainer.mode && !ftp;
   el('ride').disabled = busy || importing || (paused && liveRide && !trainer) || (!running && !complete && (!ftpField.validity.valid || missingFtp || Boolean(importRequirement())));
@@ -272,21 +291,24 @@ async function keepAwake() {
 }
 function stopClock() {
   elapsed = timeNow(); state = 'paused';
+  rideGraph.breakLines();
+  demoPower.clear(); lastDemoSecond = -1;
   voice.stop(); music.pause(); driftStart = 0;
   wakeLock?.release().catch(() => {}); wakeLock = null;
 }
 function trainerLost(message) {
   if (state === 'running') stopClock();
-  trainer?.close(); trainer = null; sample = {}; rpmAt = powerAt = 0;
+  trainer?.close(); trainer = null; sample = {}; rpmAt = 0; measuredPower.clear();
   tell(message); render();
 }
 async function pair() {
   busy = true; render();
   try {
-    if (trainer) { trainer.close(); trainer = null; rpmAt=powerAt=0; tell('Trainer disconnected.'); return; }
+    if (trainer) { trainer.close(); trainer = null; rpmAt=0; measuredPower.clear(); tell('Trainer disconnected.'); return; }
     const device = new Trainer(data => {
+      if (trainer !== device) return;
       if (data.rpm !== undefined) rpmAt = performance.now();
-      if (data.watts !== undefined) powerAt = performance.now();
+      if (data.watts !== undefined) measuredPower.add(data.watts);
       Object.assign(sample,data);
     }, () => { if (trainer === device) trainerLost('Trainer disconnected. Reconnect to resume.'); });
     await device.connect();
@@ -352,6 +374,7 @@ async function stop(finish = false) {
 }
 function reset() {
   state='ready'; elapsed=base=sectionIndex=0; liveRide=false;
+  rideGraph.reset(workout, chartCeiling, ftp);
   el('cue').textContent=sections[0].cue; tell(''); render();
 }
 async function ramp() {
@@ -416,6 +439,43 @@ function tick() {
 }
 el('ride').onclick = () => state === 'running' ? stop() : state === 'complete' ? reset() : start();
 el('connect').onclick=pair;
+const heartButton = el('heartConnect');
+function clearMonitor(message) {
+  monitor = null;
+  heartRate.clear();
+  rideGraph.heart.breakLine();
+  el('heartMetric').hidden = true;
+  heartButton.textContent = 'Connect heart-rate monitor';
+  el('heartStatus').textContent = message;
+}
+heartButton.onclick = async () => {
+  if (monitor) {
+    monitor.disconnect();
+    clearMonitor('Heart-rate monitor disconnected.');
+    return;
+  }
+  heartButton.disabled = true;
+  el('heartStatus').textContent = 'Choose your Bluetooth heart-rate monitor.';
+  try {
+    monitor = await connectHeartRate(bpm => {
+      if (bpm === null) heartRate.clear();
+      else heartRate.add(bpm);
+    }, () => {
+      clearMonitor('Heart-rate monitor disconnected. Connect again to see BPM.');
+      el('heartMetric').hidden = false;
+      el('bpm').textContent = '—';
+      el('heartSignal').textContent = 'Disconnected';
+    });
+    heartButton.textContent = 'Disconnect heart-rate monitor';
+    el('heartMetric').hidden = false;
+    el('heartSignal').textContent = '';
+    el('heartStatus').textContent = 'Connected to ' + monitor.name + '.';
+  } catch (error) {
+    clearMonitor(error.name === 'NotFoundError'
+      ? 'No monitor selected. Wake your sensor and check that it supports Bluetooth heart rate.'
+      : error.message);
+  } finally { heartButton.disabled = false; render(); }
+};
 el('viewToggle').onclick = () => {
   showDetails = !showDetails;
   render();
@@ -433,7 +493,10 @@ document.addEventListener('visibilitychange',() => {
   if (state === 'running') stop();
   else voice.stop();
 });
-window.addEventListener('pagehide',() => { if(state==='running') {stopClock(); trainer?.close();} });
+window.addEventListener('pagehide',() => {
+  if (monitor) { monitor.disconnect(); clearMonitor(''); }
+  if (state === 'running') { stopClock(); trainer?.close(); }
+});
 window.addEventListener('hashchange',() => {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active',a.hash === location.hash));
 });
@@ -520,7 +583,6 @@ function chooseWorkout(id) {
   workout = library.get(id);
   sections = workout.sections;
   duration = workout.duration;
-  el('rideChart').replaceChildren(drawProfile(workout, chartCeiling, 'ride-free-stripes'));
   el('rideProfile').setAttribute('aria-valuemax', duration);
   el('profileDuration').textContent = clock(duration);
   el('rideFreeKey').hidden = !workout.needsFree;

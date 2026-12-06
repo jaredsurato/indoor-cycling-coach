@@ -32,7 +32,9 @@ Open **http://localhost:4173** in Chrome on the phone and keep the USB cable con
 
 ## Ride
 
-![Demo ride during the first climb, with the coach cue, countdown to recovery, and position on the workout graph.](docs/screenshots/demo-ride.png)
+![Ride graph showing power in white and heart rate in pink over the target power blocks.](docs/screenshots/demo-ride.png)
+
+In this 30-second ERG check with simulated sensors, power rises toward the higher target, then drops as recovery begins. Heart rate uses the BPM scale shown below the graph.
 
 1. Use **Start demo ride** to try the class. Starting a ride opens a compact view with the section timer, coach cue, and ride controls. Select **Class details** to see the plan, manage music, or skip a section while you ride. Pausing returns you to the studio.
 2. For a live ride, update your KICKR through the Wahoo app, close other apps that control it, wake it by pedaling, and select **Connect trainer**. Start the ride when ready.
@@ -40,6 +42,14 @@ Open **http://localhost:4173** in Chrome on the phone and keep the USB cable con
 4. With FTP blank, or on a trainer that only controls grade or resistance, the trainer follows each section’s programmed load. Load changes one step at a time. The app prefers simulated grade (0–5%) and can use the lowest quarter of the trainer's reported direct resistance range.
 5. Pause before leaving the tab. The app also pauses when the tab goes into the background. A Bluetooth drop pauses the class and requires you to reconnect and resume. If the connection breaks, the app cannot confirm or change the brake setting until it reconnects.
 6. Use **Voice on/off** to toggle spoken cues. Use **Preview voice** to hear the current section before you ride. The coach names each section and calls out the next one with 30 and 10 seconds to go. The ride console shows target watts and RPM. It lowers the music while the coach speaks. If a clip fails to load, it can use the device voice for that cue.
+
+### Try a heart-rate monitor
+
+Wear or wake your sensor. In the ride console, select **Connect heart-rate monitor** and choose it in Chrome. You can try this during a demo ride without the trainer. During a ride, open **Class details** to reach the connection button. If your sensor does not appear, check that it broadcasts Bluetooth LE heart rate and disconnect other apps that may be using it. An ANT+-only sensor needs a separate bridge.
+
+During a ride, the workout graph plots power and heart rate over the colored target profile. The lines use the same three-second averages as the console and stop across gaps in sensor readings. Enter your FTP to put the power line and target on the same watt scale. Heart rate has its own BPM scale. The graph stays visible when you pause or finish and clears for the next ride.
+
+The console shows power in watts and heart rate in BPM. Each number averages the readings received in the past three seconds. A dash means there is no fresh reading. Losing the monitor lets the ride continue. The workout still sets its ERG target from your FTP.
 
 ## Build a workout
 
