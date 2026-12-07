@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
+import { serveRides } from './ride-archive.js';
 import { serveWorkouts } from './workout-library.js';
 import { fileURLToPath } from 'node:url';
 import { extname } from 'node:path';
@@ -8,6 +9,7 @@ import { pipeline } from 'node:stream/promises';
 
 const root = new URL('./public/', import.meta.url);
 const workoutRoot = fileURLToPath(new URL('./workouts/', import.meta.url));
+const rideRoot = fileURLToPath(new URL('./rides/', import.meta.url));
 const musicRoot = new URL('./personal-music/', import.meta.url);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const port = Number(process.env.PORT || 4173);
@@ -39,6 +41,7 @@ async function sendSong(req, res, file) {
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
+    if (path === '/api/rides' || path.startsWith('/api/rides/')) return await serveRides(req, res, rideRoot, path);
     if (path === '/api/workouts') return await serveWorkouts(req, res, workoutRoot);
     if (path === '/personal-music/playlist.json') {
       let json;

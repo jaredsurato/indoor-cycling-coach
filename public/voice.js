@@ -11,7 +11,13 @@ export class CoachVoice {
     this.report = report;
     this.source = null;
     this.sequence = 0;
+    this.volume = 1;
     this.active = false;
+  }
+
+  setVolume(value) {
+    this.volume = value;
+    if (this.gain) this.gain.gain.value = value;
   }
 
   // Unlock on the start button, before asynchronous trainer pairing or commands.
@@ -61,7 +67,12 @@ export class CoachVoice {
       if (sequence !== this.sequence) return;
       const source = this.context.createBufferSource();
       source.buffer = audio;
-      source.connect(this.context.destination);
+      if (!this.gain) {
+        this.gain = this.context.createGain();
+        this.gain.connect(this.context.destination);
+      }
+      this.gain.gain.value = this.volume;
+      source.connect(this.gain);
       source.onended = () => { if (sequence === this.sequence) this.stop(); };
       this.source = source;
       this.onVolume(true);
@@ -77,6 +88,7 @@ export class CoachVoice {
       const line = new SpeechSynthesisUtterance(text);
       this.utterance = line;
       line.lang = 'en-US';
+      line.volume = this.volume;
       line.onstart = () => { if (sequence === this.sequence) this.onVolume(true); };
       line.onend = line.onerror = () => {
         if (sequence === this.sequence) { this.utterance = null; this.stop(); }

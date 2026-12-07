@@ -43,6 +43,16 @@ In this 30-second ERG check with simulated sensors, power rises toward the highe
 5. Pause before leaving the tab. The app also pauses when the tab goes into the background. A Bluetooth drop pauses the class and requires you to reconnect and resume. If the connection breaks, the app cannot confirm or change the brake setting until it reconnects.
 6. Use **Voice on/off** to toggle spoken cues. Use **Preview voice** to hear the current section before you ride. The coach names each section and calls out the next one with 30 and 10 seconds to go. The ride console shows target watts and RPM. It lowers the music while the coach speaks. If a clip fails to load, it can use the device voice for that cue.
 
+### Test trainer control
+
+Select **1-minute ERG check**, enter your FTP, and connect the trainer. The first 30 seconds stay at 45% of FTP so you can get on and start pedaling. The target rises to 80% for 15 seconds, then returns to 45% for the last 15. The console shows the trainer’s reply to each target request beside your measured three-second power. Demo mode simulates the ride.
+
+### Review a ride
+
+Choose **View ride summary** when you finish or end a ride early. **Ride history** lets you reopen earlier rides. Each summary includes the graph, riding time, average power and heart rate, and time in each power zone. The app samples the three-second readings once per ride second. It counts zero watts, skips missing readings, and uses the FTP in effect at each sample for zone time. The timer excludes pauses and skipped sections. Demo rides carry a demo label.
+
+The Mac server saves completed rides under `rides/` in the project. Back up this folder to keep your history. Each browser that opens the same server can read it.
+
 ### Try a heart-rate monitor
 
 Wear or wake your sensor. In the ride console, select **Connect heart-rate monitor** and choose it in Chrome. You can try this during a demo ride without the trainer. During a ride, open **Class details** to reach the connection button. If your sensor does not appear, check that it broadcasts Bluetooth LE heart rate and disconnect other apps that may be using it. An ANT+-only sensor needs a separate bridge.
@@ -64,6 +74,8 @@ Any browser that opens the same Mac server can load the library. Reload to see i
 The importer reads timed warm-ups, ramps, steady efforts, repeated efforts and recoveries, cool-downs, and free rides. The preview shows cadence when the file specifies it. Ramps change the ERG target over time. For a steady power range, the plan shows the range and ERG uses its midpoint. Cool-downs run from the higher power to the lower power. Free-ride steps release ERG and use flat grade or minimum resistance. Repeated efforts and recoveries share a song until it ends. For steady steps and repeated intervals, the recorded coach names the target power zone at the start and in the preceding countdown. Warm-ups, ramps, cool-downs, and free rides keep their own cues. It skips text notes in the file.
 
 ## Music
+
+Open **Audio levels** in the music library to set coach volume, music volume, and the share of music volume to keep during a cue. For example, 30% keeps music at roughly one third of its usual level while the coach speaks. The browser remembers your settings.
 
 If your copy includes a playlist in `personal-music/`, the Mac server streams those tracks to the ride, including on Android over USB. Git ignores that folder. To use your own FLAC files, open **Music library** and select **Add music**.
 

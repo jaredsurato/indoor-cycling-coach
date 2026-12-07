@@ -5,6 +5,8 @@ import { Trainer, supportedWatts } from './trainer.js';
 import { Music, storeAction } from './music.js';
 import { CoachVoice } from './voice.js';
 import { lines, countdownCue } from './coach-lines.js';
+import { initHistory } from './ride-history.js';
+import { initAudioLevels } from './audio-levels.js';
 import { RideGraph } from './ride-graph.js';
 import { profileCeiling, showProfiles, showZoneKey } from './workout-profiles.js';
 
@@ -15,7 +17,11 @@ import { parseZwo, maxFileBytes, targetPercent } from './zwo.js';
 
 const studio = {name: 'The Switchback', description: 'Two climbs, a rolling flat and room to recover.',
   sections: studioSections, duration: studioDuration};
-const library = new Map([['studio', studio]]);
+const trainerCheck = readWorkout(`<workout_file><name>1-minute ERG check</name>
+  <description>Take 30 seconds to get on the bike and pedal easily. Keep a steady cadence as the target rises for 15 seconds, then eases for 15 seconds.</description>
+  <workout><Warmup Duration="30" PowerLow="0.45" PowerHigh="0.45"/>
+  <SteadyState Duration="15" Power="0.80"/><SteadyState Duration="15" Power="0.45"/></workout></workout_file>`, 'trainer-check.zwo');
+const library = new Map([['studio', studio], ['trainer-check', trainerCheck]]);
 let workout = studio, sections = studio.sections, duration = studio.duration;
 let chartCeiling;
 const position = time => locate(time, sections);
@@ -37,6 +43,8 @@ const demoPower = new ThreeSecondAverage();
 const heartRate = new ThreeSecondAverage();
 const rideGraph = new RideGraph(el('rideProfile'));
 let lastDemoSecond = -1, monitor = null;
+const finishHistory = initHistory();
+let recording = null, ridingSeconds = 0, graphBreak = 0, acknowledged = '';
 const fired = new Set();
 const ftpField = el('ftp');
 const ftpKey = 'cycling-coach.ftp';
@@ -118,10 +126,11 @@ const newElement = (tag, text) => Object.assign(document.createElement(tag),{ te
 
 const preview = el('previewVoice');
 const voice = new CoachVoice(
-  speaking => { music.setVolume(speaking ? .19 : .65); },
+  speaking => applyAudio(speaking),
   () => { preview.textContent = 'Preview voice'; },
   tell
 );
+const applyAudio = initAudioLevels(music, voice);
 function cue(text) {
   el('cue').textContent = text;
   if (enabledVoice) voice.play(text);
@@ -199,12 +208,23 @@ function render() {
   const heartReading = heartRate.read(now);
   el('watts').textContent = powerReading ?? '—';
   el('bpm').textContent = heartReading ?? '—';
-  if (running) rideGraph.record(rideTime, powerReading, heartReading, ftp);
+  if (running && second !== rideGraph.second) {
+    rideGraph.record(rideTime, powerReading, heartReading, ftp);
+    recording?.samples.push([second, powerReading === null ? null : Math.max(0, powerReading), heartReading, ftp, graphBreak]);
+    graphBreak = 0;
+  }
+  const checkStatus = el('trainerCheckStatus');
+  checkStatus.hidden = workout !== trainerCheck || state === 'ready';
+  if (!checkStatus.hidden) {
+    const command = acknowledged || 'Demo · no trainer command';
+    checkStatus.textContent = command + ' · Measured ' + (powerReading ?? '—') + ' W';
+  }
   el('ride').textContent = running ? 'Ⅱ  Pause ride' : paused ? '▶  Resume ride' : complete ? '↻  New ride' : trainer ? '▶  Start ride' : '▶  Start demo ride';
   const missingFtp = trainer && !trainer.mode && !ftp;
   el('ride').disabled = busy || importing || (paused && liveRide && !trainer) || (!running && !complete && (!ftpField.validity.valid || missingFtp || Boolean(importRequirement())));
   el('end').hidden = !(paused || running);
   el('end').disabled = busy;
+  el('summaryLink').hidden = !complete;
   el('next').disabled = busy || !running || sectionIndex >= sections.length-1;
   const freeRide = section.ftpPercent === null;
   const powerControl = usePower() && !freeRide;
@@ -290,7 +310,9 @@ async function keepAwake() {
   try { const lock = await navigator.wakeLock?.request('screen'); if (state === 'running') wakeLock = lock; else await lock?.release(); } catch {}
 }
 function stopClock() {
+  ridingSeconds += Math.min(duration - base, (performance.now() - began) / 1000);
   elapsed = timeNow(); state = 'paused';
+  graphBreak = 3;
   rideGraph.breakLines();
   demoPower.clear(); lastDemoSecond = -1;
   voice.stop(); music.pause(); driftStart = 0;
@@ -322,6 +344,18 @@ function enterSection(index) {
   const s = sections[index]; cue(s.cue);
   music.select(s); renderNow();
 }
+async function sendWatts(device, watts) {
+  if (workout !== trainerCheck) return device.setPower(watts);
+  acknowledged = 'Requesting ' + watts + ' W';
+  render();
+  try {
+    await device.setPower(watts);
+    acknowledged = 'Trainer accepted ' + watts + ' W';
+  } catch (error) {
+    acknowledged = 'Unconfirmed request for ' + watts + ' W';
+    throw error;
+  }
+}
 async function start() {
   voice.stop();
   if (enabledVoice) voice.unlock();
@@ -337,7 +371,7 @@ async function start() {
       if (sentPower) {
         initial = workout === studio ? supportedWatts(Math.min(ftp * 0.35, sectionWatts(here.section)), device.powerRange) :
           sectionWatts(here.section, here.within);
-        await device.setPower(initial);
+        await sendWatts(device, initial);
       } else await device.setLoad(0);
       if (trainer !== device) throw new Error('Trainer disconnected.');
     }
@@ -346,6 +380,10 @@ async function start() {
       tell('Keep the ride tab open, then start when ready.');
       return;
     }
+    if (fresh) {
+      recording = {id:crypto.randomUUID(), started:new Date().toISOString(), demo:!device, samples:[]};
+      ridingSeconds = 0;
+    } else if (!device && recording) recording.demo = true;
     liveRide = Boolean(device);
     showDetails = false;
     base = elapsed; began = performance.now(); state = 'running'; sentLoad=initial; rampTime=performance.now();
@@ -369,10 +407,18 @@ async function stop(finish = false) {
     state='complete'; liveRide=false; music.reset(); renderNow();
     el('cue').textContent = elapsed >= duration ? 'Class complete. Thanks for riding.' : 'Ride ended at ' + clock(elapsed) + '.';
   }
+  if (finish && recording) {
+    const sectionsForGraph = sections.map(({seconds, name, ftpPercent, endPercent}) =>
+      ({seconds, name, ftpPercent, endPercent}));
+    finishHistory({...recording, name:workout.name.slice(0,300), seconds:Math.min(duration,Math.round(ridingSeconds)),
+      ftp, sections:sectionsForGraph});
+    recording = null;
+  }
   tell((finish ? 'Ride finished.' : 'Ride paused.') + restError);
   busy=false; render();
 }
 function reset() {
+  recording = null; graphBreak = 0; acknowledged = '';
   state='ready'; elapsed=base=sectionIndex=0; liveRide=false;
   rideGraph.reset(workout, chartCeiling, ftp);
   el('cue').textContent=sections[0].cue; tell(''); render();
@@ -387,7 +433,7 @@ async function ramp() {
     if (power === sentPower && target === sentLoad) return;
     rampBusy = true;
     try {
-      if (power) await device.setPower(target);
+      if (power) await sendWatts(device, target);
       else await device.setLoad(0);
       if (device === trainer) { sentLoad = target; sentPower = power; }
     } catch (e) { if (device === trainer) trainerLost(e.message + ' Reconnect before resuming.'); }
@@ -443,6 +489,7 @@ const heartButton = el('heartConnect');
 function clearMonitor(message) {
   monitor = null;
   heartRate.clear();
+  graphBreak |= 2;
   rideGraph.heart.breakLine();
   el('heartMetric').hidden = true;
   heartButton.textContent = 'Connect heart-rate monitor';
@@ -481,7 +528,7 @@ el('viewToggle').onclick = () => {
   render();
   window.scrollTo(0, 0);
 };
-el('next').onclick=() => { const p=position(timeNow()); if (p.index>=sections.length-1) return; base=p.start+p.section.seconds; began=performance.now(); tick(); };
+el('next').onclick=() => { const p=position(timeNow()); if (p.index>=sections.length-1) return; ridingSeconds += (performance.now()-began)/1000; graphBreak=3; rideGraph.breakLines(); base=p.start+p.section.seconds; began=performance.now(); tick(); };
 el('end').onclick=() => stop(true);
 el('voice').onclick=() => {
   enabledVoice=!enabledVoice; el('voice').textContent=enabledVoice ? 'Voice on' : 'Voice off';
