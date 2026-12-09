@@ -1,19 +1,43 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#183ade"><title>Cycling Coach</title><link rel="stylesheet" href="/style.css"></head>
 <body>
-<header><div class="shell top"><a href="#studio" class="brand"><i aria-hidden="true"></i>Cycling Coach</a><nav aria-label="Main"><a href="#studio" class="active">Studio</a><a href="#history">Ride history</a><a href="#library">Music library</a></nav><button id="viewToggle" type="button" hidden>Class details</button><button id="connect" class="connect">Connect trainer</button></div></header>
-<main class="shell">
-<section id="studio" aria-label="Ride studio">
-<section class="workout-library" aria-labelledby="workoutsHeading">
-<div class="row"><h1 id="workoutsHeading">Workouts</h1><div class="workout-actions"><button type="button" id="importWorkout">Import .zwo</button><button type="button" class="primary" id="buildWorkout">Build workout</button></div></div>
+<header><div class="shell top">
+<a href="?" data-view="plan" class="brand"><i aria-hidden="true"></i>Cycling Coach</a>
+<nav aria-label="Main"><a href="?" data-view="plan" aria-current="page">Plan</a><a href="?view=workouts" data-view="workouts">Workouts</a><a href="?view=ride" data-view="ride">Ride</a><a href="?view=history" data-view="history">History</a><a href="?view=music" data-view="music">Music</a><a href="?view=equipment" data-view="equipment">Equipment</a></nav>
+<button id="viewToggle" type="button" hidden>Class details</button></div></header>
+<main class="shell" id="mainContent" tabindex="-1">
+<section id="classSeries" data-page="plan" aria-labelledby="seriesTitle">
+<div class="page-head"><h1 id="seriesTitle">Training plan</h1><div class="series-settings">
+<label>Main rides <select id="seriesLength" disabled><option value="standard">34–42 min</option><option value="hour">60 min</option></select></label>
+<label>Weekly schedule <select id="seriesFrequency" disabled><option value="2">2 rides</option><option value="3">3 rides</option></select></label></div></div>
+<div class="next-class"><div><p class="hero-meta" id="seriesWeek">Loading your next ride…</p>
+<h2 id="seriesName"></h2><p id="seriesDetail"></p><p id="previousRating" hidden></p>
+<button class="primary" id="openClass" hidden>Set up next ride</button>
+<a href="?view=workouts" data-view="workouts" id="browseWorkouts" hidden>Choose a workout</a></div>
+<figure id="nextProfile" hidden><figcaption>Target power <span class="key-ftp">100% FTP</span></figcaption>
+<div id="seriesPreview"></div><div class="profile-axis"><span>0:00</span><span id="nextDuration"></span></div></figure></div>
+<div id="planFeedback"><fieldset id="classFeedback" hidden><legend id="effortQuestion">How did your last ride feel?</legend><span id="lastClass"></span>
+<div class="effort-options"><button type="button" value="Easy" aria-pressed="false">Easy</button><button type="button" value="About right" aria-pressed="false">About right</button><button type="button" value="Too hard" aria-pressed="false">Too hard</button></div><span id="ratingStatus" role="status"></span></fieldset></div>
+<section id="seriesOverview" aria-labelledby="fullPlanTitle" hidden>
+  <div class="section-head"><h2 id="fullPlanTitle">Four-week schedule</h2>
+  <label class="interval-switch"><input id="showPlanIntervals" type="checkbox"> Show all intervals</label></div>
+  <fieldset id="planWeeks" aria-labelledby="fullPlanTitle" disabled></fieldset>
+</section>
+<p id="seriesStatus" role="status"></p><button type="button" id="seriesRetry" hidden>Reload series</button>
+</section>
+<section hidden data-page="workouts" class="workout-library" aria-labelledby="workoutsHeading">
+<div class="page-head"><h1 id="workoutsHeading">Workouts</h1><div class="workout-actions"><button type="button" id="importWorkout">Import .zwo</button><button type="button" class="primary" id="buildWorkout">Build workout</button></div></div>
 <div class="profile-key"><span>Target power over time</span><span class="key-ftp">100% FTP</span><span id="freeRideKey" class="key-free" hidden>Free ride</span></div>
 <div id="zoneKey" class="zone-key" role="group" aria-label="Power zones"></div>
 <fieldset id="workoutChoice" aria-labelledby="workoutsHeading"><div id="workoutCards"></div></fieldset>
+<div class="workout-selection"><div><span class="label">Selected workout</span><strong id="pickedName"></strong></div><button id="prepareWorkout" class="primary">Set up ride</button></div>
 <input id="zwoFile" type="file" accept=".zwo" hidden><p id="workoutStatus" role="status"></p>
 </section>
-<div class="columns">
+<section id="studio" data-page="ride" aria-label="Ride" hidden><div class="columns"><aside><div class="kicker plan-heading">Class plan</div><div class="row"><h2 id="className">The Switchback</h2><span class="meta" id="planTime">20 min</span></div>
+<p id="classDescription"></p><div id="setupProfile" aria-hidden="true"></div></aside>
 <div class="console">
 <div class="row consoleHead"><h2 id="consoleTitle">Ride console</h2><span id="mode" class="mode">Demo trainer</span></div>
+<div class="ride-setup"><div class="ftp-setting"><div><label for="ftp">Estimated FTP <small>(watts)</small></label><p id="ftpHint">Optional. Sets power targets for this class.</p></div><input id="ftp" type="number" min="1" max="1000" step="1" inputmode="numeric" placeholder="Watts" aria-describedby="ftpHint"></div><div class="ride-equipment"><span id="rideSensors">Heart rate · Unpaired</span><a id="manageEquipment" href="?view=equipment" data-view="equipment">Manage equipment</a></div></div>
 <div class="row telemetry"><div><div class="label" id="timeLabel">Ride time</div><strong id="time">0:00</strong><small id="studioDuration" class="studioDuration"> / 20:00</small><span id="rideDuration" class="metricTarget rideOnly">of 20:00</span></div><div><div class="label">Cadence</div><strong id="rpm">—</strong><small> rpm</small><span class="metricTarget rideOnly" id="cadenceGoal"></span></div><div><div class="label">Power · 3s avg</div><strong id="watts">—</strong><small> W</small><span class="metricTarget rideOnly" id="powerGoal"></span></div><div id="heartMetric" hidden><div class="label">Heart rate · 3s avg</div><strong id="bpm">—</strong><small> bpm</small><span class="metricTarget rideOnly" id="heartSignal"></span></div></div>
 <div class="rideStage">
 <div class="sectionline"><div><div id="sectionCount" class="rideOnly kicker"></div><div id="currentZone"></div><b id="current">Warm-up</b><div id="currentType"></div></div><span id="target"></span><div class="rideOnly sectionClock"><strong id="sectionLeft"></strong><span id="sectionDestination"></span><span id="nextType"></span></div></div><progress id="progress" max="1200" value="0" aria-label="Class progress"></progress><div class="coach"><div class="row"><div class="kicker">Coach cue</div><div class="voiceActions"><button id="previewVoice" class="textBtn" type="button">Preview voice</button><button id="voice" class="textBtn" aria-pressed="true">Voice on</button></div></div><div id="cue" aria-live="polite">Start seated with light resistance. Let your legs settle into the warm-up.</div></div>
@@ -26,22 +50,36 @@
   <div class="profile-axis"><span>0:00</span><span id="profileDuration"></span></div>
   <div class="trace-key" id="traceKey"><span id="graphTarget">Target power</span><span id="graphPower"></span><span id="graphHeart"></span></div>
 </div></div>
-<div class="row actions"><button id="ride" class="primary">▶ &nbsp; Start demo ride</button><button id="next" disabled>Next section</button><button id="end" hidden>End ride</button><a href="#history" id="summaryLink" hidden>View ride summary</a></div>
+<div class="row actions"><button id="ride" class="primary">▶ &nbsp; Start demo ride</button><button id="next" disabled>Next section</button><button id="end" hidden>End ride</button><a href="?view=history" data-view="history" id="summaryLink" hidden>View ride summary</a></div>
 <div class="load"><div><div class="label" id="loadLabel">Resistance</div><span id="load">Level 1 / 10</span></div></div>
 <p id="trainerCheckStatus" hidden></p>
-<p id="status" role="status"></p>
-<div class="heart-pair"><button type="button" id="heartConnect">Connect heart-rate monitor</button><span id="heartStatus" role="status"></span></div>
+<p id="status" role="status"></p><div id="rideNow"><div id="now"></div><a href="?view=music" data-view="music">Music &amp; audio levels</a></div>
+
 </div>
-<aside><div class="kicker plan-heading">Class plan</div><div class="row"><h2 id="className">The Switchback</h2><span class="meta" id="planTime">20 min</span></div>
-<p id="classDescription"></p><div class="ftp-setting"><div><label for="ftp">Estimated FTP <small>(watts)</small></label><p id="ftpHint">Optional. Sets power targets for this class.</p></div><input id="ftp" type="number" min="1" max="1000" step="1" inputmode="numeric" placeholder="Watts" aria-describedby="ftpHint"></div><button id="followSection" class="textBtn" aria-controls="plan" hidden>Show current section</button>
-<ol id="plan" aria-label="Workout sections"></ol></aside>
+
+<section class="ride-intervals" aria-labelledby="intervalsTitle"><div class="row"><h2 id="intervalsTitle">Intervals</h2><button id="followSection" class="textBtn" aria-controls="plan" hidden>Show current section</button></div>
+<ol id="plan" aria-label="Workout sections"></ol></section>
 </div></section>
-<section id="history" aria-labelledby="historyHeading"><h2 id="historyHeading">Ride history</h2>
+<section id="equipment" data-page="equipment" aria-labelledby="equipmentHeading" hidden>
+<div class="page-head"><h1 id="equipmentHeading">Equipment</h1><a href="?view=ride" data-view="ride">Go to ride →</a></div>
+<div class="equipment-grid">
+<section class="device-card"><h2>Smart trainer</h2><p id="trainerDevice">No trainer connected</p>
+<button type="button" id="connect">Connect trainer</button><p class="device-status" id="trainerPairStatus" role="status"></p></section>
+<section class="device-card"><h2>Heart-rate monitor</h2><p id="heartDevice">No monitor connected</p>
+<button type="button" id="heartConnect">Connect heart-rate monitor</button><p class="device-status" id="heartStatus" role="status"></p></section>
+</div>
+<div class="section-head"><h2>Trainer check</h2></div>
+<article id="equipmentCheck"><div><h3>1-minute ERG check</h3>
+<p>Pedal easily for 30 seconds. The target rises for 15 seconds, then eases for the last 15.</p>
+<button type="button" id="setUpCheck" disabled>Set up test ride</button></div>
+<div id="checkProfile" aria-hidden="true"></div></article>
+</section>
+<section id="history" data-page="history" hidden aria-labelledby="historyHeading"><div class="page-head"><h1 id="historyHeading">Ride history</h1><a href="?" data-view="plan">Back to plan →</a></div><div class="history-panel">
 <label for="pastRide">Saved rides</label> <select id="pastRide"><option value="">Choose a ride</option></select>
-<div id="pastSummary"></div><p id="archiveStatus" role="status"></p><button type="button" id="retryRide" hidden>Retry save</button></section>
-<section id="library"><div class="row"><div><div class="kicker">Soundtrack</div><h2>Music library</h2></div><button id="import">+ Add music</button></div><input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
+<div id="pastSummary"></div><div id="historyFeedback"></div><p id="archiveStatus" role="status"></p><button type="button" id="retryRide" hidden>Retry save</button></div></section>
+<section id="library" data-page="music" aria-labelledby="musicHeading" hidden><div class="page-head"><h1 id="musicHeading">Music library</h1><button id="import">+ Add music</button></div><input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
 <details id="audioMix"><summary>Audio levels</summary><label>Coach volume<input id="coachLevel" type="range" min="0" max="100" value="100"><output id="coachLevelValue" for="coachLevel">100%</output></label><label>Music volume<input id="musicLevel" type="range" min="0" max="100" value="65"><output id="musicLevelValue" for="musicLevel">65%</output></label><label>Music during cues (% of music volume)<input id="cueMusicLevel" type="range" min="0" max="100" value="30"><output id="cueMusicLevelValue" for="cueMusicLevel">30%</output></label></details>
-<p class="hint">Songs rotate through the ride. Tempo and mood guide the mix. Class rides skip songs tagged Easy. For a short excerpt, the music starts just before the chorus. You can edit its estimated start time below.</p><div id="now"></div><div id="tracks"></div><p id="musicStatus" role="status"></p></section>
+<p class="hint">Songs rotate through the ride. Tempo and mood guide the mix. Class rides skip songs tagged Easy. For a short excerpt, the music starts just before the chorus. You can edit its estimated start time below.</p><div id="tracks"></div><p id="musicStatus" role="status"></p></section>
 </main>
 <dialog id="workoutBuilder" aria-labelledby="builderTitle">
 <form id="builderForm">

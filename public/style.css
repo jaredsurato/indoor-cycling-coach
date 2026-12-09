@@ -242,3 +242,140 @@
 .history-key span::before{content:"";display:inline-block;width:13px;margin-right:4px;vertical-align:middle;border-top:3px solid #12223d}
 .history-key .heart-key::before{border-color:#96174f}
 .history-key .target-key::before{border-top:7px solid #7b94b7}
+
+.series-intervals{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin-top:8px}
+.series-intervals th,.series-intervals td{text-align:left;padding:4px;border-bottom:1px solid var(--line)}
+.series-intervals :is(th,td):not(:first-child){text-align:right;white-space:nowrap}
+#seriesOverview:not(:has(#showPlanIntervals:checked)) .series-intervals{display:none}
+
+/* Site navigation and shared page headings */
+:root{--paper:#f5f6f2;--ink:#182324;--line:#d4dad4;--blue:#234ec8;--surface:#fffefb}
+[hidden]{display:none!important}
+header{background:var(--surface)}
+.top{height:68px;gap:clamp(20px,5vw,72px)}
+.top nav{gap:clamp(14px,2.8vw,38px)}
+.top nav a{font-weight:600;color:#515d5b}
+.top nav a[aria-current=page]{border-color:var(--blue);color:var(--blue)}
+.brand i{background:repeating-linear-gradient(115deg,#254fc5 0 5px,transparent 5px 9px)}
+#mainContent{padding-bottom:50px;outline:0}
+.page-head,.section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px}
+.page-head{margin:clamp(24px,4vw,48px) 0 22px}
+.page-head h1,.workout-library .page-head h1{font-size:clamp(34px,4.5vw,55px);letter-spacing:-.065em;line-height:1.02;margin:0}
+.page-head a,#rideNow a{color:var(--blue);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.series-settings{display:flex;gap:16px}
+.series-settings label{display:grid;gap:5px;font-size:12px;color:#4c5855}
+.series-settings select,#pastRide{background:var(--surface);border:1px solid #bdc7c0;border-radius:7px;padding:8px 12px;color:var(--ink)}
+/* Plan */
+.next-class{background:#172d39;color:#fff;border-radius:15px;padding:clamp(22px,3.5vw,44px);display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:center;gap:clamp(16px,5vw,70px)}
+.hero-meta{font:600 12px var(--mono);color:#b6edd8;letter-spacing:.025em;margin:0 0 12px}
+#seriesName{font-size:clamp(29px,3.7vw,49px);line-height:1.04;letter-spacing:-.055em}
+#seriesDetail,#previousRating{line-height:1.5;color:#dde7e8;font-size:15px;margin:12px 0 18px;max-width:55ch}
+#openClass,#browseWorkouts{display:inline-block;background:#c1f1dd;color:#163e32;border:1px solid #c1f1dd;padding:11px 18px;border-radius:7px;font-size:14px;font-weight:700}
+#openClass:hover:enabled,#browseWorkouts:hover{background:#d9ffed}
+#nextProfile{margin:0;--edge:#e1f5f9;--grid:#cedee4}
+#nextProfile figcaption,#nextProfile .profile-axis{display:flex;justify-content:space-between;gap:8px;color:#d8e6e9;font:11px var(--mono)}
+#seriesPreview{margin:10px 0 6px;border-bottom:1px solid #799099;background:repeating-linear-gradient(to top,transparent 0 24px,#ffffff10 24px 25px)}
+#seriesPreview svg{width:100%;height:95px;display:block}
+#classFeedback{min-width:0;margin:18px 0 0;padding:8px 16px 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+#classFeedback legend{font-weight:650;padding:0 5px}
+#lastClass{font-size:13px;color:#536159}
+.effort-options{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.effort-options button[aria-pressed=true]{background:var(--blue);color:white}
+#seriesStatus:empty{display:none}
+.section-head{margin:30px 0 14px}
+.section-head h2{font-size:clamp(22px,2.5vw,29px)}
+.interval-switch{display:flex;align-items:center;gap:6px;font-size:13px}
+#planWeeks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-width:0;margin:0;padding:0;border:0;--edge:#3a515b;--grid:#73828b}
+.plan-week{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
+.plan-week h3{margin:0;padding:13px 18px;background:#e8ede7;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:19px;letter-spacing:-.035em}
+.plan-week small{font:11px var(--mono);color:#475851;letter-spacing:0}
+.plan-week article{padding:15px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,25%);column-gap:15px}
+.plan-week article+article{border-top:1px solid var(--line)}
+.plan-week h4{grid-column:1;margin:5px 0 0;font-size:17px;line-height:1.2;letter-spacing:-.025em}
+.plan-week svg{width:100%;height:36px;grid-column:2;grid-row:1/3;align-self:center}
+.plan-week p,.plan-week table{grid-column:1/-1}
+.plan-week p{font-size:13px;line-height:1.45;color:#4c5854;margin:8px 0}
+.plan-week button{grid-column:1/-1;justify-self:start;min-height:32px;padding:4px 10px;color:#204ab0}
+.plan-week:has(.up-next) h3{background:#dceae0}
+.plan-week article.up-next{box-shadow:inset 3px 0 #437e63}
+.series-intervals{margin-top:12px}
+/* Workout selection, ride setup, history and music */
+.workout-library,#library,#history{margin:0;padding:0;background:transparent;border:0}
+.workout-selection,.history-panel{display:flex;align-items:center;gap:10px}
+.workout-selection,.history-panel,#audioMix,.track{background:var(--surface);padding:16px 20px;border:1px solid var(--line);border-radius:10px}
+.workout-selection{justify-content:space-between;margin-top:16px}
+.workout-selection strong{display:block;overflow-wrap:anywhere}
+.history-panel{display:block}
+#history select{max-width:100%}
+#pastSummary{margin-top:18px}
+#library .hint{max-width:76ch}
+.track{margin:8px 0}
+#studio{margin:24px 0}
+#studio .columns{align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+#className{font-size:clamp(24px,3vw,36px);letter-spacing:-.045em}
+#setupProfile{--edge:#405867;--grid:#728287;margin:16px 0 4px}
+#setupProfile svg{display:block;width:100%;height:65px}
+#connect{background:#203738;color:#fff;border-color:#203738}
+#rideNow{margin-top:18px}
+#studio[data-state=ready] :is(.telemetry,.sectionline,.rideStage progress,.load,#next){display:none}
+#studio[data-state=ready] .coach{margin-top:18px}
+.ride-focus #studio{margin:0}
+.ride-focus .ride-setup{display:none}
+.ride-focus #rideNow{grid-column:1/-1}
+.ride-focus #now{margin-bottom:7px}
+@media(max-width:800px){
+  #studio .columns{grid-template-columns:minmax(0,1fr)}
+  #studio:not([data-state=ready]) .console{order:-1}
+  #planWeeks{gap:12px}
+}
+@media(max-width:650px){
+  .top{flex-wrap:wrap;height:auto;gap:0;min-height:60px;padding-top:10px}
+  .top nav{order:3;width:100%;height:42px;justify-content:space-between;gap:8px}
+  .top nav a{font-size:14px}
+  #viewToggle{min-height:34px;padding:6px 10px}
+  .ride-focus .top{padding-top:0}
+  .next-class{grid-template-columns:minmax(0,1fr);gap:16px}
+  #seriesPreview svg{height:58px}
+  #planWeeks{grid-template-columns:minmax(0,1fr)}
+  .section-head{margin-top:24px}
+  .page-head{align-items:flex-start}
+  .series-settings{gap:10px}
+  .workout-selection{padding:12px;flex-wrap:wrap}
+  #studio[data-state=ready] #plan{max-height:11rem;overflow-y:auto}
+  .workout-selection button{flex:none}
+}
+
+#studio .columns{grid-template-areas:"brief console" "intervals console";grid-template-rows:auto 1fr}
+#studio aside{grid-area:brief}
+#studio .console{grid-area:console}
+.ride-intervals{grid-area:intervals;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px 24px}
+.ride-intervals h2{font-size:20px}
+.ride-focus .ride-intervals{display:none}
+#studio[data-state=ready] .console{display:flex;flex-direction:column}
+#studio[data-state=ready] .actions{order:1;margin:4px 0}
+#studio[data-state=ready] #status{order:2}
+#studio[data-state=ready] .rideStage{order:3}
+#studio[data-state=ready] #rideNow{order:4}
+@media(max-width:800px){
+  #studio .columns{grid-template-areas:"brief" "console" "intervals";grid-template-rows:auto}
+  #studio:not([data-state=ready]) .columns{grid-template-areas:"console" "brief" "intervals"}
+  .ride-intervals{padding:16px}
+  #studio[data-state=ready] #plan:not(.scroll-plan){max-height:none;overflow:visible}
+}
+
+.equipment-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.device-card,#equipmentCheck{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.device-card p{color:#4c5854;font-size:14px;overflow-wrap:anywhere}
+.device-status:empty{display:none}
+#equipmentCheck{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:center;gap:18px;--edge:#405867;--grid:#728287}
+#equipmentCheck h3{margin:0}
+#equipmentCheck p{font-size:14px;color:#4c5854;line-height:1.5}
+#checkProfile svg{display:block;width:100%;height:66px}
+.ride-equipment{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0;font-size:14px}
+.ride-equipment a,#workoutStatus a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:800px){
+  .top{flex-wrap:wrap;height:auto;padding-top:10px;gap:0}
+  .top nav{width:100%;order:3;justify-content:space-between;height:42px;gap:6px}
+  .ride-focus .top{padding-top:0}
+}
+@media(max-width:375px){.top nav{gap:4px}.top nav a{font-size:12px}}

@@ -5,10 +5,13 @@ import { Trainer, supportedWatts } from './trainer.js';
 import { Music, storeAction } from './music.js';
 import { CoachVoice } from './voice.js';
 import { lines, countdownCue } from './coach-lines.js';
+import { initSeriesCard } from './series-card.js';
+import { initNavigation } from './navigation.js';
+import { seriesClasses } from './class-series.js';
 import { initHistory } from './ride-history.js';
 import { initAudioLevels } from './audio-levels.js';
 import { RideGraph } from './ride-graph.js';
-import { profileCeiling, showProfiles, showZoneKey } from './workout-profiles.js';
+import { drawProfile, profileCeiling, showProfiles, showZoneKey } from './workout-profiles.js';
 
 import { initWorkoutBuilder } from './workout-builder.js';
 import { sharedWorkouts, saveSharedWorkout, browserWorkouts, saveBrowserWorkout } from './workout-store.js';
@@ -43,7 +46,26 @@ const demoPower = new ThreeSecondAverage();
 const heartRate = new ThreeSecondAverage();
 const rideGraph = new RideGraph(el('rideProfile'));
 let lastDemoSecond = -1, monitor = null;
-const finishHistory = initHistory();
+const navigation = initNavigation(() => {
+  seriesCard.placeFeedback();
+  render();
+});
+const seriesCard = initSeriesCard(async (selected, startNow = false) => {
+  if (busy || importing || state === 'running' || state === 'paused') return;
+  chooseWorkout(selected.seriesId);
+  rememberSelection(selected.seriesId);
+  navigation.go('ride');
+  const ride = el('ride');
+  if (startNow && !ride.disabled) {
+    await start();
+    if (state === 'running') ride.focus({preventScroll:true});
+    return;
+  }
+  const control = !ftp || !ftpField.validity.valid ? ftpField : ride.disabled ? el('manageEquipment') : ride;
+  control.scrollIntoView({block:'center'});
+  control.focus({preventScroll:true});
+});
+const finishHistory = initHistory(seriesCard.refresh);
 let recording = null, ridingSeconds = 0, graphBreak = 0, acknowledged = '';
 const fired = new Set();
 const ftpField = el('ftp');
@@ -142,13 +164,21 @@ preview.onclick = () => {
 };
 function render() {
   const running = state === 'running', paused = state === 'paused', complete = state === 'complete';
-  const focused = running && !showDetails;
+  const onRide = navigation.current === 'ride';
+  const focused = onRide && running && !showDetails;
   const viewChanged = document.body.classList.contains('ride-focus') !== focused;
   document.body.classList.toggle('ride-focus', focused);
-  el('viewToggle').hidden = !running;
-  el('viewToggle').textContent = focused ? 'Class details' : 'Back to ride';
+  el('studio').dataset.state = state;
+  el('viewToggle').hidden = !running && !(paused && !onRide);
+  el('viewToggle').textContent = focused ? 'Class details' : paused ? 'Ride paused' : 'Back to ride';
   el('workoutChoice').disabled = el('buildWorkout').disabled = el('importWorkout').disabled = busy || running || paused || importing;
-  el('consoleTitle').textContent = focused ? workout.name : 'Ride console';
+  el('openClass').disabled = el('workoutChoice').disabled;
+  el('setUpCheck').disabled = el('workoutChoice').disabled;
+  el('prepareWorkout').disabled = el('workoutChoice').disabled || Boolean(workout.seriesId || workout === trainerCheck);
+  const seriesAction = !ftp || !ftpField.validity.valid ? 'Set FTP to ride' :
+    trainer && !trainer.powerRange ? 'Set up trainer' : trainer ? 'Start ride' : 'Start demo ride';
+  seriesCard.setRideAction(seriesAction, el('workoutChoice').disabled);
+  el('consoleTitle').textContent = focused ? workout.name : state === 'ready' ? 'Ride setup' : 'Ride console';
   if (viewChanged && focused) window.scrollTo(0, 0);
   const now = performance.now();
   preview.disabled = running || busy;
@@ -158,6 +188,14 @@ function render() {
   el('mode').classList.toggle('live',Boolean(trainer));
   el('connect').textContent = trainer ? 'Disconnect trainer' : 'Connect trainer';
   el('connect').disabled = busy || running;
+  el('rideSensors').textContent = monitor ? 'Heart rate · ' + monitor.name : 'Heart rate · Unpaired';
+  if (navigation.current === 'equipment') {
+    const trainerName = trainer?.device.name || 'Smart trainer';
+    const control = trainer?.powerRange ? 'ERG available' : 'Resistance control';
+    el('trainerDevice').textContent = trainer ? trainerName + ' · ' + control : 'No trainer connected';
+    const bpm = heartRate.read(now);
+    el('heartDevice').textContent = monitor ? monitor.name + (bpm === null ? ' · Waiting for a reading' : ' · ' + bpm + ' bpm (3s avg)') : 'No monitor connected';
+  }
   const rideTime = timeNow();
   el('time').textContent = clock(rideTime);
   const here = position(rideTime);
@@ -214,7 +252,7 @@ function render() {
     graphBreak = 0;
   }
   const checkStatus = el('trainerCheckStatus');
-  checkStatus.hidden = workout !== trainerCheck || state === 'ready';
+  checkStatus.hidden = !workout.reportsErgCommands || state === 'ready';
   if (!checkStatus.hidden) {
     const command = acknowledged || 'Demo · no trainer command';
     checkStatus.textContent = command + ' · Measured ' + (powerReading ?? '—') + ' W';
@@ -266,7 +304,7 @@ function makePlanRow(section, index) {
 function updatePlan(complete) {
   const list = el('plan');
   const riding = state === 'running' || state === 'paused';
-  const visibleRidePlan = riding && !document.body.classList.contains('ride-focus');
+  const visibleRidePlan = riding && navigation.current === 'ride' && !document.body.classList.contains('ride-focus');
   const rebuilt = lastPlan.workout !== workout || lastPlan.ftp !== ftp || lastPlan.trainer !== trainer;
   const long = sections.length > 6;
   el('followSection').hidden = !long || !riding;
@@ -321,12 +359,20 @@ function stopClock() {
 function trainerLost(message) {
   if (state === 'running') stopClock();
   trainer?.close(); trainer = null; sample = {}; rpmAt = 0; measuredPower.clear();
+  el('trainerPairStatus').textContent = message;
   tell(message); render();
 }
 async function pair() {
   busy = true; render();
+  const status = el('trainerPairStatus');
   try {
-    if (trainer) { trainer.close(); trainer = null; rpmAt=0; measuredPower.clear(); tell('Trainer disconnected.'); return; }
+    if (trainer) {
+      trainer.close(); trainer = null; rpmAt=0; measuredPower.clear();
+      status.textContent = 'Trainer disconnected.';
+      tell(status.textContent);
+      return;
+    }
+    status.textContent = 'Choose your Bluetooth trainer.';
     const device = new Trainer(data => {
       if (trainer !== device) return;
       if (data.rpm !== undefined) rpmAt = performance.now();
@@ -335,8 +381,12 @@ async function pair() {
     }, () => { if (trainer === device) trainerLost('Trainer disconnected. Reconnect to resume.'); });
     await device.connect();
     trainer = device; sentLoad = 0;
+    status.textContent = 'Trainer connected.';
     tell('Trainer connected.');
-  } catch (e) { tell(e.name === 'NotFoundError' ? 'No trainer selected. Wake your KICKR and try again, or start a demo ride.' : e.message); }
+  } catch (e) {
+    status.textContent = e.name === 'NotFoundError' ? 'No trainer selected. Wake your trainer and try again.' : e.message;
+    tell(status.textContent);
+  }
   finally { busy=false; render(); }
 }
 function enterSection(index) {
@@ -345,7 +395,7 @@ function enterSection(index) {
   music.select(s); renderNow();
 }
 async function sendWatts(device, watts) {
-  if (workout !== trainerCheck) return device.setPower(watts);
+  if (!workout.reportsErgCommands) return device.setPower(watts);
   acknowledged = 'Requesting ' + watts + ' W';
   render();
   try {
@@ -382,6 +432,10 @@ async function start() {
     }
     if (fresh) {
       recording = {id:crypto.randomUUID(), started:new Date().toISOString(), demo:!device, samples:[]};
+      if (workout.seriesId) {
+        recording.seriesId = workout.seriesId;
+        recording.seriesWeekly = Number(el('seriesFrequency').value);
+      }
       ridingSeconds = 0;
     } else if (!device && recording) recording.demo = true;
     liveRide = Boolean(device);
@@ -410,9 +464,13 @@ async function stop(finish = false) {
   if (finish && recording) {
     const sectionsForGraph = sections.map(({seconds, name, ftpPercent, endPercent}) =>
       ({seconds, name, ftpPercent, endPercent}));
+    if (recording.seriesId) {
+      recording.seriesComplete = elapsed >= duration && ridingSeconds >= duration - 0.01;
+    }
     finishHistory({...recording, name:workout.name.slice(0,300), seconds:Math.min(duration,Math.round(ridingSeconds)),
       ftp, sections:sectionsForGraph});
     recording = null;
+    navigation.go('history');
   }
   tell((finish ? 'Ride finished.' : 'Ride paused.') + restError);
   busy=false; render();
@@ -420,7 +478,7 @@ async function stop(finish = false) {
 function reset() {
   recording = null; graphBreak = 0; acknowledged = '';
   state='ready'; elapsed=base=sectionIndex=0; liveRide=false;
-  rideGraph.reset(workout, chartCeiling, ftp);
+  rideGraph.reset(workout, workout.seriesId || workout === trainerCheck ? profileCeiling([workout]) : chartCeiling, ftp);
   el('cue').textContent=sections[0].cue; tell(''); render();
 }
 async function ramp() {
@@ -524,6 +582,11 @@ heartButton.onclick = async () => {
   } finally { heartButton.disabled = false; render(); }
 };
 el('viewToggle').onclick = () => {
+  if (navigation.current !== 'ride') {
+    showDetails = false;
+    navigation.go('ride');
+    return;
+  }
   showDetails = !showDetails;
   render();
   window.scrollTo(0, 0);
@@ -544,9 +607,7 @@ window.addEventListener('pagehide',() => {
   if (monitor) { monitor.disconnect(); clearMonitor(''); }
   if (state === 'running') { stopClock(); trainer?.close(); }
 });
-window.addEventListener('hashchange',() => {
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active',a.hash === location.hash));
-});
+el('prepareWorkout').onclick = () => navigation.go('ride');
 
 function renderNow() {
   const now = el('now'); now.replaceChildren();
@@ -621,13 +682,14 @@ el('files').onchange=async e => {
 const selectedKey = 'cycling-coach.selected-workout';
 function readWorkout(xml, filename) {
   const imported = parseZwo(xml, filename);
+  imported.reportsErgCommands = /\b(?:erg|trainer)[ -]+(?:check|test)\b/i.test(imported.name);
   imported.needsPower = imported.sections.some(s => s.ftpPercent !== null);
   imported.needsFree = imported.sections.some(s => s.ftpPercent === null);
   return {...imported, xml};
 }
 function chooseWorkout(id) {
   voice.stop();
-  workout = library.get(id);
+  workout = library.get(id) ?? seriesClasses.get(id);
   sections = workout.sections;
   duration = workout.duration;
   el('rideProfile').setAttribute('aria-valuemax', duration);
@@ -636,6 +698,8 @@ function chooseWorkout(id) {
   const length = duration % 60 ? clock(duration) : duration / 60 + ' min';
   el('workoutCards').querySelectorAll('input').forEach(radio => { radio.checked = radio.value === id; });
   el('className').textContent = workout.name;
+  el('pickedName').textContent = workout.seriesId || workout === trainerCheck ? 'Choose a workout above' : workout.name;
+  el('setupProfile').replaceChildren(drawProfile(workout, profileCeiling([workout]), 'setup-free'));
   el('classDescription').textContent = workout.description;
   el('planTime').textContent = length;
   el('studioDuration').textContent = ' / ' + clock(duration);
@@ -650,6 +714,12 @@ el('workoutChoice').onchange = event => {
   if (event.target.name !== 'workout' || event.currentTarget.disabled) return;
   chooseWorkout(event.target.value);
   rememberSelection(event.target.value);
+};
+el('checkProfile').replaceChildren(drawProfile(trainerCheck, profileCeiling([trainerCheck]), 'erg-check-profile'));
+el('setUpCheck').onclick = () => {
+  chooseWorkout('trainer-check');
+  rememberSelection('trainer-check');
+  navigation.go('ride');
 };
 async function storeWorkout(xml, filename, {allowSessionOnly = false} = {}) {
   const item = readWorkout(xml, filename);
@@ -674,6 +744,7 @@ async function storeWorkout(xml, filename, {allowSessionOnly = false} = {}) {
   chooseWorkout(id);
   rememberSelection(id);
   el('workoutStatus').textContent = [notice, el('workoutStatus').textContent].filter(Boolean).join(' ');
+
 }
 
 initWorkoutBuilder(async (xml, filename) => {
@@ -695,9 +766,11 @@ el('zwoFile').onchange = async event => {
   finally { importing = false; input.value = ''; render(); }
 };
 function renderProfiles(id) {
-  chartCeiling = profileCeiling(library);
-  showProfiles(el('workoutCards'), library, id, chartCeiling);
-  el('freeRideKey').hidden = ![...library.values()].some(item => item.needsFree);
+  const workouts = new Map(library);
+  workouts.delete('trainer-check');
+  chartCeiling = profileCeiling(workouts);
+  showProfiles(el('workoutCards'), workouts, id, chartCeiling);
+  el('freeRideKey').hidden = ![...workouts.values()].some(item => item.needsFree);
 }
 async function loadWorkouts() {
   let sharedAvailable = false;
@@ -737,7 +810,7 @@ async function loadWorkouts() {
     }
     if (selected === record.id) selected = id;
   }
-  if (!library.has(selected)) selected = 'studio';
+  if (!library.has(selected) && !seriesClasses.has(selected)) selected = 'studio';
   renderProfiles(selected);
   chooseWorkout(selected);
   rememberSelection(selected);

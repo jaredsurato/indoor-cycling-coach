@@ -62,7 +62,7 @@ function historyGraph(ride) {
   return figure;
 }
 
-export function initHistory() {
+export function initHistory(onSeriesSaved) {
   const get = id => document.getElementById(id);
   const picker = get('pastRide'), output = get('pastSummary'), status = get('archiveStatus');
   const retry = get('retryRide');
@@ -78,6 +78,11 @@ export function initHistory() {
       stats.secondsInZone.map((s,i) => zones[i].label.split(' ')[0] + ' ' + clock(s)).join(' · ') :
       'Time in power zones needs power readings and an FTP.';
     output.replaceChildren(info, historyGraph(ride), zoneTime);
+    if (ride.effort) {
+      const rating = document.createElement('p');
+      rating.textContent = 'How it felt · ' + ride.effort;
+      output.append(rating);
+    }
   }
   function addOption(ride, prepend) {
     if ([...picker.options].some(o => o.value === ride.id)) return;
@@ -99,6 +104,10 @@ export function initHistory() {
   };
   fetch('/api/rides').then(r => r.json()).then(list => {
     for (const ride of list) addOption(ride, false);
+    if (!picker.value && list.length) {
+      picker.value = list[0].id;
+      picker.dispatchEvent(new Event('change'));
+    } else if (!picker.value) output.textContent = 'Your first ride will appear here when you finish.';
   }).catch(() => { status.textContent = 'Open the app with the local Mac server to use ride history.'; });
   async function save(ride) {
     try {
@@ -106,6 +115,7 @@ export function initHistory() {
         body:JSON.stringify(ride), signal:AbortSignal.timeout(15000)});
       if (!response.ok || (await response.json()).id !== ride.id) throw new Error();
       unsaved.delete(ride.id);
+      if (ride.seriesId) onSeriesSaved?.();
       addOption(ride, true);
       status.textContent = unsaved.size ? 'An earlier ride still needs to be saved.' : 'Saved on this Mac.';
     } catch {
